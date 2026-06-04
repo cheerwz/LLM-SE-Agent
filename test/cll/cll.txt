@@ -1,0 +1,3 @@
+python demo/main.py --input ../test/test_in/自然语言需求/req1.md --stories ../test/test_in/用户故事/stories1.md --output ../test/test_output/图书管理0
+python run_selector.py "XXXX"
+集成：shift ctrl B

@@ -1,0 +1,17 @@
+类图采用面向对象设计，核心实体包括`User`（用户）、`Book`（图书）、`BorrowRecord`（借阅记录）、`Reservation`（预约记录）和`OperationLog`（操作日志）。
+
+1.  **职责划分**：
+    *   `User` 是抽象基类，定义了用户共有的属性和行为（登录、注册）。`Reader`（读者）和`Admin`（管理员）继承自`User`，分别实现各自的业务逻辑。`Reader` 负责借书、还书、预约、缴纳罚款等操作，并维护其借阅数量（`currentBorrowCount`）和总罚款（`totalFine`）。`Admin` 负责图书的增删改查、读者管理以及执行借还书操作。
+    *   `Book` 类管理图书的元数据（ISBN、书名、作者）和库存状态（`totalCopies`、`availableCopies`）。
+    *   `BorrowRecord` 记录一次借阅行为的详细信息，包括借出日期、应还日期、实际归还日期和产生的罚款。它负责计算逾期罚款（`calculateFine()`）。
+    *   `Reservation` 管理预约信息，包括预约时间、过期时间和队列位置。它负责通知读者和取消预约。
+    *   `OperationLog` 专门用于记录管理员的操作，确保可追溯性。
+    *   `FineRecord` 用于记录读者的罚款明细，支持缴纳操作。
+
+2.  **关系说明**：
+    *   `Reader` 与 `BorrowRecord` 是“一对多”关系，一个读者可以有多个借阅记录。
+    *   `Book` 与 `BorrowRecord` 是“一对多”关系，一本书可以被多次借阅（不同时间）。
+    *   `Reader` 与 `Reservation` 是“一对多”关系，一个读者可以预约多本书。
+    *   `Book` 与 `Reservation` 是“一对多”关系，一本书可以被多个读者预约（形成队列）。
+    *   `Admin` 与 `OperationLog` 是“一对多”关系，一个管理员可以产生多条操作日志。
+    *   `Reader` 与 `FineRecord` 是“一对多”关系，一个读者可以有多个未缴清的罚款记录。

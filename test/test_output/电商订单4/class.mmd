@@ -1,0 +1,173 @@
+classDiagram
+    class User {
+        -userId: String
+        -name: String
+        -email: String
+        -phone: String
+        -password: String
+        -role: String
+        +register()
+        +login()
+        +updateProfile()
+    }
+    class Buyer {
+        -buyerId: String
+        -shoppingCart: ShoppingCart
+        +searchProduct()
+        +addToCart()
+        +placeOrder()
+        +payOrder()
+        +evaluateProduct()
+        +returnProduct()
+    }
+    class Seller {
+        -sellerId: String
+        -storeName: String
+        -businessLicense: String
+        -status: String
+        +applyForStore()
+        +addProduct()
+        +updateProduct()
+        +removeProduct()
+        +reviewReturnRequest()
+        +replyEvaluation()
+    }
+    class Admin {
+        -adminId: String
+        +createUser()
+        +approveStore()
+        +approveProduct()
+        +arbitrateDispute()
+    }
+    class Product {
+        -productId: String
+        -name: String
+        -description: String
+        -category: String
+        -price: float
+        -images: List
+        -status: String
+        +search()
+        +updateInfo()
+        +changeStatus()
+    }
+    class ProductSpec {
+        -specId: String
+        -color: String
+        -size: String
+        -price: float
+        -stock: int
+        +checkStock()
+        +updateStock()
+    }
+    class ShoppingCart {
+        -cartId: String
+        -items: List
+        +addItem()
+        +removeItem()
+        +updateQuantity()
+        +clear()
+    }
+    class CartItem {
+        -productSpec: ProductSpec
+        -quantity: int
+        +getSubtotal()
+    }
+    class Order {
+        -orderId: String
+        -buyer: Buyer
+        -items: List
+        -totalAmount: float
+        -status: String
+        -createTime: DateTime
+        -payTime: DateTime
+        -shippingAddress: String
+        +createOrder()
+        +pay()
+        +ship()
+        +receive()
+        +cancel()
+        +returnRequest()
+    }
+    class OrderItem {
+        -productSpec: ProductSpec
+        -quantity: int
+        -price: float
+        +getSubtotal()
+    }
+    class Payment {
+        -paymentId: String
+        -order: Order
+        -amount: float
+        -method: String
+        -status: String
+        -time: DateTime
+        +processPayment()
+        +refund()
+    }
+    class Evaluation {
+        -evaluationId: String
+        -buyer: Buyer
+        -product: Product
+        -order: Order
+        -rating: int
+        -content: String
+        -time: DateTime
+        +createEvaluation()
+        +reply()
+    }
+    class ReturnRequest {
+        -returnId: String
+        -order: Order
+        -buyer: Buyer
+        -seller: Seller
+        -reason: String
+        -status: String
+        -admin: Admin
+        +submit()
+        +approve()
+        +reject()
+        +arbitrate()
+    }
+    class Dispute {
+        -disputeId: String
+        -returnRequest: ReturnRequest
+        -buyer: Buyer
+        -seller: Seller
+        -admin: Admin
+        -description: String
+        -resolution: String
+        +open()
+        +resolve()
+    }
+    class OperationLog {
+        -logId: String
+        -operator: User
+        -action: String
+        -target: String
+        -detail: String
+        -time: DateTime
+        +record()
+    }
+
+    User <|-- Buyer
+    User <|-- Seller
+    User <|-- Admin
+    Buyer "1" --> "1" ShoppingCart
+    ShoppingCart "1" --> "*" CartItem
+    CartItem "1" --> "1" ProductSpec
+    Product "1" --> "*" ProductSpec
+    Buyer "1" --> "*" Order
+    Order "1" --> "*" OrderItem
+    OrderItem "1" --> "1" ProductSpec
+    Order "1" --> "1" Payment
+    Buyer "1" --> "*" Evaluation
+    Evaluation "*" --> "1" Product
+    Evaluation "*" --> "1" Order
+    Order "1" --> "*" ReturnRequest
+    ReturnRequest "1" --> "1" Dispute
+    Admin "1" --> "*" Dispute
+    Seller "1" --> "*" Product
+    Admin "1" --> "*" OperationLog
+    Seller "1" --> "*" ReturnRequest
+    OperationLog "*" --> "1" User

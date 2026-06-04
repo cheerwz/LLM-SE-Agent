@@ -1,0 +1,85 @@
+classDiagram
+    class User {
+        -userId: String
+        -password: String
+        -name: String
+        -role: String
+        +login() : bool
+        +logout()
+    }
+
+    class Student {
+        -studentId: String
+        -totalCredits: int
+        -enrolledCourses: List~Course~
+        +searchCourse(keyword: String) : List~Course~
+        +enrollCourse(course: Course) : bool
+        +dropCourse(course: Course) : bool
+        +viewSchedule() : List~Course~
+    }
+
+    class Teacher {
+        -teacherId: String
+        -courses: List~Course~
+        +viewEnrolledStudents(course: Course) : List~Student~
+        +inputGrade(student: Student, course: Course, grade: float) : bool
+        +modifyGrade(student: Student, course: Course, grade: float) : bool
+    }
+
+    class Admin {
+        -adminId: String
+        +addCourse(course: Course) : bool
+        +modifyCourse(course: Course) : bool
+        +deleteCourse(courseId: String) : bool
+        +setEnrollmentPeriod(start: Date, end: Date) : bool
+        +viewEnrollmentReport() : Report
+    }
+
+    class Course {
+        -courseId: String
+        -courseName: String
+        -teacher: Teacher
+        -credits: int
+        -capacity: int
+        -remainingSeats: int
+        -schedule: String
+        -location: String
+        +getEnrolledStudents() : List~Student~
+        +isTimeConflict(schedule: String) : bool
+    }
+
+    class Enrollment {
+        -enrollmentId: String
+        -student: Student
+        -course: Course
+        -enrollmentDate: Date
+        -status: String
+        -grade: float
+        +dropCourse() : bool
+    }
+
+    class Report {
+        -reportId: String
+        -generatedDate: Date
+        -data: String
+        +generateReport() : String
+    }
+
+    class EnrollmentPeriod {
+        -periodId: String
+        -startDate: Date
+        -endDate: Date
+        +isWithinPeriod(date: Date) : bool
+    }
+
+    User <|-- Student
+    User <|-- Teacher
+    User <|-- Admin
+
+    Student "1" --> "*" Enrollment : 发起
+    Course "1" --> "*" Enrollment : 包含
+    Teacher "1" --> "*" Course : 教授
+    Admin "1" --> "*" Course : 管理
+    Admin "1" --> "1" EnrollmentPeriod : 设置
+    Admin "1" --> "*" Report : 生成
+    Enrollment "1" --> "1" Report : 用于统计

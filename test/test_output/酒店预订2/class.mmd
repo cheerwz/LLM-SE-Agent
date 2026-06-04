@@ -1,0 +1,156 @@
+classDiagram
+    class User {
+        -userId: Long
+        -name: String
+        -phone: String
+        -email: String
+        -passwordHash: String
+        -registerDate: Date
+        +register()
+        +login()
+        +resetPassword()
+        +searchHotels(criteria)
+        +createOrder(order)
+        +viewOrders()
+        +cancelOrder(orderId)
+        +addReview(review)
+    }
+
+    class Hotel {
+        -hotelId: Long
+        -name: String
+        -address: String
+        -city: String
+        -stars: int
+        -description: String
+        +updateInfo()
+        +addRoomType(roomType)
+        +removeRoomType(roomTypeId)
+        +getStatistics()
+    }
+
+    class RoomType {
+        -roomTypeId: Long
+        -typeName: String
+        -basePrice: BigDecimal
+        -maxOccupancy: int
+        -totalRooms: int
+        +updatePrice(price, dateRange)
+        +checkAvailability(checkIn, checkOut): boolean
+    }
+
+    class PriceCalendar {
+        -priceCalendarId: Long
+        -date: Date
+        -price: BigDecimal
+        -isHoliday: boolean
+    }
+
+    class Order {
+        -orderId: Long
+        -userId: Long
+        -hotelId: Long
+        -roomTypeId: Long
+        -checkInDate: Date
+        -checkOutDate: Date
+        -totalAmount: BigDecimal
+        -status: OrderStatus
+        -createTime: Date
+        -payDeadline: Date
+        +pay()
+        +cancel()
+        +complete()
+        +checkIfCanCancel(): boolean
+    }
+
+    class OrderStatus {
+        <<enumeration>>
+        PENDING_PAYMENT
+        PAID
+        CANCELLED
+        COMPLETED
+    }
+
+    class Review {
+        -reviewId: Long
+        -userId: Long
+        -hotelId: Long
+        -orderId: Long
+        -rating: int
+        -comment: String
+        -status: ReviewStatus
+        -createTime: Date
+        +submit()
+        +approve()
+        +reject()
+    }
+
+    class ReviewStatus {
+        <<enumeration>>
+        PENDING
+        APPROVED
+        REJECTED
+    }
+
+    class Inventory {
+        -inventoryId: Long
+        -roomTypeId: Long
+        -date: Date
+        -totalRooms: int
+        -bookedRooms: int
+        +reserveRooms(count): boolean
+        +releaseRooms(count)
+        +getAvailableRooms(): int
+    }
+
+    class HotelAdmin {
+        -adminId: Long
+        -userId: Long
+        -managedHotelId: Long
+        +manageHotelInfo()
+        +manageRoomTypes()
+        +managePrices()
+        +viewBookingStatistics()
+        +viewOccupancyReport()
+    }
+
+    class Payment {
+        -paymentId: Long
+        -orderId: Long
+        -amount: BigDecimal
+        -paymentMethod: String
+        -paymentTime: Date
+        -status: PaymentStatus
+        +processPayment()
+        +refund()
+    }
+
+    class PaymentStatus {
+        <<enumeration>>
+        SUCCESS
+        FAILED
+        REFUNDED
+    }
+
+    class AuditLog {
+        -logId: Long
+        -adminId: Long
+        -action: String
+        -targetType: String
+        -targetId: Long
+        -details: String
+        -timestamp: Date
+        +recordLog()
+    }
+
+    User "1" --> "*" Order : 拥有
+    Hotel "1" --> "*" RoomType : 包含
+    Hotel "1" --> "*" Review : 接收
+    RoomType "1" --> "*" PriceCalendar : 定价
+    RoomType "1" --> "*" Inventory : 库存
+    Order "1" --> "1" RoomType : 预订
+    Order "1" --> "0..1" Payment : 关联
+    Order "1" --> "0..1" Review : 产生
+    HotelAdmin "1" --> "1" Hotel : 管理
+    HotelAdmin "1" --> "*" AuditLog : 操作记录
+    User "1" --> "*" Review : 撰写

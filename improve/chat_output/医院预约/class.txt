@@ -1,0 +1,1 @@
+本类图采用面向对象设计，核心是抽象用户类`User`，并派生出`Patient`、`Doctor`和`Admin`三个具体角色。`Department`（科室）与`Doctor`（医生）是一对多关联，一个科室包含多位医生。`Doctor`与`DoctorSchedule`（排班）是一对多关联，医生可以拥有多个排班时段。`Patient`与`Appointment`（预约）是一对多关联，一个患者可以发起多个预约。`Appointment`与`Payment`（支付）是一对一关联，一个预约对应一笔支付。`Admin`与`OperationLog`（操作日志）是一对多关联，用于记录管理员的操作。`AppointmentStatus`和`PaymentStatus`是枚举，用于表示预约和支付的状态。`TimeSlot`枚举定义了上午、下午、晚上三个时段。

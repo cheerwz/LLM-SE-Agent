@@ -1,0 +1,87 @@
+classDiagram
+    class User {
+        -userId: String
+        -password: String
+        -role: String
+        +login() : boolean
+        +register() : boolean
+    }
+    class Student {
+        -studentId: String
+        -name: String
+        -totalCredits: int
+        -selectedCourses: List~Course~
+        +searchCourse(keyword: String) : List~Course~
+        +selectCourse(course: Course) : boolean
+        +dropCourse(course: Course) : boolean
+    }
+    class Teacher {
+        -teacherId: String
+        -name: String
+        -courses: List~Course~
+        +viewStudentList(course: Course) : List~Student~
+        +inputGrade(student: Student, course: Course, grade: float) : boolean
+    }
+    class Admin {
+        -adminId: String
+        -name: String
+        +addCourse(course: Course) : boolean
+        +modifyCourse(course: Course) : boolean
+        +deleteCourse(courseId: String) : boolean
+        +setSelectionPeriod(start: Date, end: Date) : boolean
+        +viewStatistics() : Report
+    }
+    class Course {
+        -courseId: String
+        -courseName: String
+        -teacher: Teacher
+        -schedule: String
+        -location: String
+        -credits: int
+        -capacity: int
+        -remainingSeats: int
+        -students: List~Student~
+        +addStudent(student: Student) : boolean
+        +removeStudent(student: Student) : boolean
+        +isTimeConflict(student: Student) : boolean
+    }
+    class SelectionRecord {
+        -recordId: String
+        -student: Student
+        -course: Course
+        -selectTime: Date
+        -dropTime: Date
+        -status: String
+    }
+    class Grade {
+        -gradeId: String
+        -student: Student
+        -course: Course
+        -score: float
+        -submitted: boolean
+        +submitGrade() : boolean
+    }
+    class SelectionPeriod {
+        -periodId: String
+        -startTime: Date
+        -endTime: Date
+        -isActive: boolean
+    }
+    class Report {
+        -reportId: String
+        -generatedTime: Date
+        -data: Map
+    }
+
+    User <|-- Student
+    User <|-- Teacher
+    User <|-- Admin
+    Student "1" --> "*" Course : selects
+    Teacher "1" --> "*" Course : teaches
+    Course "1" --> "*" Student : contains
+    Student "1" --> "*" SelectionRecord : has
+    Course "1" --> "*" SelectionRecord : has
+    Student "1" --> "*" Grade : receives
+    Course "1" --> "*" Grade : has
+    Admin "1" --> "*" SelectionPeriod : manages
+    Admin "1" --> "*" Report : generates

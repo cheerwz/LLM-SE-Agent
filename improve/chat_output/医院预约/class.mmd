@@ -1,0 +1,120 @@
+classDiagram
+    class User {
+        <<abstract>>
+        +String userId
+        +String name
+        +String phone
+        +String password
+        +login()
+        +logout()
+    }
+
+    class Patient {
+        +List~Appointment~ appointments
+        +viewDepartments()
+        +queryDoctors(Department)
+        +makeAppointment(Doctor, Date, TimeSlot)
+        +cancelAppointment(Appointment)
+        +viewMyAppointments()
+        +pay(Appointment)
+    }
+
+    class Doctor {
+        +String specialty
+        +String introduction
+        +List~Schedule~ schedules
+        +setSchedule(Schedule)
+        +viewTodayPatients()
+        +markAsTreated(Appointment)
+    }
+
+    class Admin {
+        +manageDepartments()
+        +manageDoctors()
+        +manageSchedules()
+    }
+
+    class Department {
+        +String deptId
+        +String name
+        +String description
+        +List~Doctor~ doctors
+    }
+
+    class DoctorSchedule {
+        +String scheduleId
+        +Doctor doctor
+        +DayOfWeek dayOfWeek
+        +TimeSlot timeSlot
+        +int totalSlots
+        +int availableSlots
+        +updateSlots(int)
+    }
+
+    class TimeSlot {
+        <<enumeration>>
+        MORNING
+        AFTERNOON
+        EVENING
+    }
+
+    class Appointment {
+        +String appointmentId
+        +Patient patient
+        +Doctor doctor
+        +Date date
+        +TimeSlot timeSlot
+        +AppointmentStatus status
+        +double fee
+        +Date createTime
+        +pay()
+        +cancel()
+        +complete()
+    }
+
+    class AppointmentStatus {
+        <<enumeration>>
+        PENDING_PAYMENT
+        PAID
+        CANCELLED
+        COMPLETED
+    }
+
+    class Payment {
+        +String paymentId
+        +Appointment appointment
+        +double amount
+        +Date payTime
+        +PaymentStatus status
+        +processRefund()
+    }
+
+    class PaymentStatus {
+        <<enumeration>>
+        SUCCESS
+        FAILED
+        REFUNDED
+    }
+
+    class OperationLog {
+        +String logId
+        +Admin admin
+        +String operationType
+        +String targetType
+        +String targetId
+        +String details
+        +Date timestamp
+    }
+
+    User <|-- Patient
+    User <|-- Doctor
+    User <|-- Admin
+    Department "1" --> "*" Doctor : contains
+    Doctor "1" --> "*" DoctorSchedule : has
+    DoctorSchedule --> TimeSlot : uses
+    Patient "1" --> "*" Appointment : makes
+    Doctor "1" --> "*" Appointment : receives
+    Appointment --> AppointmentStatus : has
+    Appointment "1" --> "0..1" Payment : has
+    Admin "1" --> "*" OperationLog : creates
+    Payment --> PaymentStatus : has

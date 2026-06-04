@@ -1,0 +1,42 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "选择测试用例并运行",
+            "type": "shell",
+            "command": "python run_selector.py '${input:testCase}'",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "对话模式（improve）",
+            "type": "shell",
+            "command": "python improve/chat_agent.py",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "group": "none",
+            "problemMatcher": []
+        }
+    ],
+    "inputs": [
+        {
+            "id": "testCase",
+            "type": "pickString",
+            "description": "请选择要运行的测试用例",
+            "options": [
+                "图书管理0",
+                "在线选课1",
+                "酒店预订2",
+                "医院预约挂号3",
+                "电商订单4"
+            ]
+        }
+    ]
+}

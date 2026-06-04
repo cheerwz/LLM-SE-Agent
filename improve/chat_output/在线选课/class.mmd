@@ -1,0 +1,75 @@
+classDiagram
+    class User {
+        -userId: String
+        -name: String
+        -email: String
+        -password: String
+        +login() : bool
+        +register() : bool
+    }
+
+    class Student {
+        -studentId: String
+        +browseCourses() : List~Course~
+        +applyCourse(courseId: String) : bool
+        +viewMyCourses() : List~Enrollment~
+    }
+
+    class Teacher {
+        -teacherId: String
+        +createCourse(courseInfo: Course) : bool
+        +editCourse(courseId: String, courseInfo: Course) : bool
+        +setCourseCapacity(courseId: String, capacity: int) : bool
+        +viewCourseEnrollments(courseId: String) : List~Enrollment~
+        +approveEnrollment(enrollmentId: String) : bool
+        +rejectEnrollment(enrollmentId: String) : bool
+    }
+
+    class Course {
+        -courseId: String
+        -name: String
+        -teacher: Teacher
+        -schedule: String
+        -location: String
+        -capacity: int
+        -enrolledCount: int
+        +getCourseDetails() : Course
+        +isFull() : bool
+        +checkTimeConflict(studentId: String) : bool
+    }
+
+    class Enrollment {
+        -enrollmentId: String
+        -student: Student
+        -course: Course
+        -status: EnrollmentStatus
+        -applyTime: DateTime
+        -approveTime: DateTime
+        +approve() : bool
+        +reject() : bool
+    }
+
+    class EnrollmentStatus {
+        <<enumeration>>
+        PENDING
+        APPROVED
+        REJECTED
+    }
+
+    class OperationLog {
+        -logId: String
+        -operatorId: String
+        -operationType: String
+        -operationDetail: String
+        -operationTime: DateTime
+        +recordLog() : bool
+    }
+
+    User <|-- Student
+    User <|-- Teacher
+    Course "1" --> "1" Teacher : taught by
+    Course "1" --> "0..*" Enrollment : has
+    Student "1" --> "0..*" Enrollment : makes
+    Enrollment "1" --> "1" EnrollmentStatus : has status
+    Teacher "1" --> "0..*" OperationLog : creates
+    Student "1" --> "0..*" OperationLog : creates

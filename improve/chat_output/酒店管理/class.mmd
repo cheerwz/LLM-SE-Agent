@@ -1,0 +1,111 @@
+classDiagram
+    class User {
+        -userId: String
+        -name: String
+        -role: String
+        +login()
+        +logout()
+    }
+    class FrontDesk {
+        +createBooking()
+        +checkIn()
+        +checkOut()
+        +modifyBooking()
+        +cancelBooking()
+    }
+    class Manager {
+        +viewReport()
+        +manageEmployee()
+        +setPermission()
+    }
+    class Employee {
+        -employeeId: String
+        -name: String
+        -role: String
+        -managerId: String
+        +getInfo()
+    }
+    class Customer {
+        -customerId: String
+        -name: String
+        -phone: String
+        +getInfo()
+    }
+    class Booking {
+        -bookingId: String
+        -customerId: String
+        -roomType: String
+        -checkInDate: Date
+        -checkOutDate: Date
+        -status: String
+        +create()
+        +modify()
+        +cancel()
+        +confirm()
+    }
+    class Room {
+        -roomId: String
+        -roomType: String
+        -price: float
+        -status: String
+        +assign()
+        +release()
+        +checkAvailability()
+    }
+    class CheckIn {
+        -checkInId: String
+        -bookingId: String
+        -roomId: String
+        -customerId: String
+        -checkInTime: DateTime
+        +process()
+    }
+    class CheckOut {
+        -checkOutId: String
+        -bookingId: String
+        -roomId: String
+        -customerId: String
+        -checkOutTime: DateTime
+        -totalCost: float
+        +calculateCost()
+        +process()
+    }
+    class Payment {
+        -paymentId: String
+        -amount: float
+        -method: String
+        -status: String
+        +process()
+        +refund()
+    }
+    class Permission {
+        -permissionId: String
+        -role: String
+        -action: String
+        +checkPermission()
+    }
+    class OperationLog {
+        -logId: String
+        -operatorId: String
+        -action: String
+        -timestamp: DateTime
+        -details: String
+        +record()
+    }
+
+    User <|-- FrontDesk
+    User <|-- Manager
+    Manager "1" --> "*" Employee : manages
+    FrontDesk "1" --> "*" Booking : creates
+    FrontDesk "1" --> "*" CheckIn : processes
+    FrontDesk "1" --> "*" CheckOut : processes
+    Booking "1" --> "1" Customer : belongs to
+    Booking "1" --> "1" Room : reserves
+    CheckIn "1" --> "1" Booking : references
+    CheckIn "1" --> "1" Room : assigns
+    CheckOut "1" --> "1" Booking : references
+    CheckOut "1" --> "1" Room : releases
+    CheckOut "1" --> "1" Payment : generates
+    Manager "1" --> "*" Permission : sets
+    FrontDesk "1" --> "*" OperationLog : records
+    Manager "1" --> "*" OperationLog : records

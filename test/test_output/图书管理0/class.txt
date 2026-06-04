@@ -1,0 +1,1 @@
+类图采用三层架构设计：User 基类定义通用身份验证功能，Student、Teacher、Admin 继承并扩展各自职责。核心实体 Course 与 Student 通过 SelectionRecord 关联，记录选课/退课操作。Grade 类独立存储成绩，确保提交后不可修改。SelectionPeriod 由 Admin 管理，控制选课时间窗口。Report 用于生成统计报表。关系上，Student 和 Course 是多对多关联，通过 SelectionRecord 实现；Teacher 和 Course 是一对多；Admin 负责管理课程、选课周期和报表。

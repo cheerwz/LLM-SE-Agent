@@ -1,0 +1,1 @@
+类图采用三层角色设计：User 基类派生出 Buyer、Seller、Admin，分别对应买家、卖家和管理员。核心业务实体包括 Product（商品）及其规格 ProductSpec，支持多规格库存管理。ShoppingCart 和 CartItem 管理购物车，Order 和 OrderItem 管理订单，Payment 处理支付。评价（Evaluation）、退货（ReturnRequest）和纠纷（Dispute）构成售后体系。OperationLog 记录管理员对商品的操作日志。关系上，Buyer 拥有购物车和订单，Seller 管理商品，Admin 审核和仲裁，并通过 OperationLog 记录操作。

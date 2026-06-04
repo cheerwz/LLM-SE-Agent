@@ -1,0 +1,104 @@
+classDiagram
+    class User {
+        -userId: Long
+        -phone: String
+        -password: String
+        -createTime: Date
+        +register(phone, password): void
+        +login(phone, password): boolean
+        +addPatient(patient): void
+        +viewAppointments(): List~Appointment~
+    }
+
+    class Patient {
+        -patientId: Long
+        -userId: Long
+        -name: String
+        -idCard: String
+        -gender: String
+        -birthDate: Date
+        +getPatientInfo(): Patient
+    }
+
+    class Department {
+        -deptId: Long
+        -deptName: String
+        -description: String
+        +getDoctors(): List~Doctor~
+    }
+
+    class Doctor {
+        -doctorId: Long
+        -deptId: Long
+        -name: String
+        -title: String
+        -specialty: String
+        -description: String
+        +getSchedule(): List~Schedule~
+        +writeMedicalRecord(record): void
+    }
+
+    class Schedule {
+        -scheduleId: Long
+        -doctorId: Long
+        -date: Date
+        -timeSlot: String
+        -totalSlots: int
+        -remainingSlots: int
+        +reduceSlot(): void
+        +increaseSlot(): void
+        +isAvailable(): boolean
+    }
+
+    class Appointment {
+        -appointmentId: Long
+        -patientId: Long
+        -scheduleId: Long
+        -appointmentTime: Date
+        -status: String
+        -createTime: Date
+        +cancel(): void
+        +checkIn(): void
+        +markNoShow(): void
+    }
+
+    class MedicalRecord {
+        -recordId: Long
+        -appointmentId: Long
+        -doctorId: Long
+        -patientId: Long
+        -diagnosis: String
+        -prescription: String
+        -advice: String
+        -createTime: Date
+        +createRecord(): void
+    }
+
+    class Admin {
+        -adminId: Long
+        -name: String
+        -password: String
+        +manageSchedule(doctor, schedule): void
+        +manageDoctor(doctor): void
+    }
+
+    class OperationLog {
+        -logId: Long
+        -adminId: Long
+        -operationType: String
+        -targetId: Long
+        -detail: String
+        -createTime: Date
+        +logOperation(admin, operationType, target, detail): void
+    }
+
+    User "1" --> "*" Patient : 管理
+    Department "1" --> "*" Doctor : 包含
+    Doctor "1" --> "*" Schedule : 拥有
+    Schedule "1" --> "*" Appointment : 产生
+    Patient "1" --> "*" Appointment : 持有
+    Appointment "1" --> "1" MedicalRecord : 对应
+    Doctor "1" --> "*" MedicalRecord : 填写
+    Admin "1" --> "*" OperationLog : 记录
+    Admin "1" --> "*" Schedule : 管理
+    Admin "1" --> "*" Doctor : 管理

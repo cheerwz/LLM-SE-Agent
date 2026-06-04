@@ -1,0 +1,134 @@
+classDiagram
+    class User {
+        -userId: String
+        -name: String
+        -email: String
+        -password: String
+        -status: UserStatus
+        +login()
+        +register()
+    }
+
+    class Reader {
+        -readerId: String
+        -maxBorrowLimit: int
+        -currentBorrowCount: int
+        -totalFine: double
+        +borrowBook(book: Book)
+        +returnBook(borrowRecord: BorrowRecord)
+        +reserveBook(book: Book)
+        +payFine(amount: double)
+        +viewBorrowHistory()
+        +viewReservations()
+    }
+
+    class Admin {
+        -adminId: String
+        -role: String
+        +addBook(book: Book)
+        +removeBook(book: Book)
+        +updateBook(book: Book)
+        +manageReader(reader: Reader)
+        +processBorrow(reader: Reader, book: Book)
+        +processReturn(reader: Reader, book: Book)
+    }
+
+    class Book {
+        -isbn: String
+        -title: String
+        -author: String
+        -totalCopies: int
+        -availableCopies: int
+        -status: BookStatus
+        +getDetail()
+        +updateCopies()
+    }
+
+    class BorrowRecord {
+        -recordId: String
+        -borrowDate: Date
+        -dueDate: Date
+        -returnDate: Date
+        -fineAmount: double
+        -status: BorrowStatus
+        +calculateFine()
+        +markReturned()
+    }
+
+    class Reservation {
+        -reservationId: String
+        -reserveDate: Date
+        -expiryDate: Date
+        -status: ReservationStatus
+        -queuePosition: int
+        +notifyReader()
+        +cancelReservation()
+    }
+
+    class OperationLog {
+        -logId: String
+        -adminId: String
+        -operationType: String
+        -operationDetail: String
+        -timestamp: Date
+        +recordLog()
+    }
+
+    class FineRecord {
+        -fineId: String
+        -amount: double
+        -status: FineStatus
+        -createdDate: Date
+        +payFine()
+    }
+
+    %% 继承关系
+    User <|-- Reader
+    User <|-- Admin
+
+    %% 关联关系
+    Reader "1" --> "0..*" BorrowRecord : has
+    Reader "1" --> "0..*" Reservation : makes
+    Reader "1" --> "0..*" FineRecord : owes
+    Book "1" --> "0..*" BorrowRecord : involved in
+    Book "1" --> "0..*" Reservation : has
+    Admin "1" --> "0..*" OperationLog : creates
+    BorrowRecord "1" --> "1" Book : references
+    BorrowRecord "1" --> "1" Reader : belongs to
+    Reservation "1" --> "1" Book : for
+    Reservation "1" --> "1" Reader : by
+
+    %% 枚举
+    class UserStatus {
+        <<enumeration>>
+        ACTIVE
+        FROZEN
+    }
+
+    class BookStatus {
+        <<enumeration>>
+        AVAILABLE
+        BORROWED
+        RESERVED
+    }
+
+    class BorrowStatus {
+        <<enumeration>>
+        BORROWED
+        RETURNED
+        OVERDUE
+    }
+
+    class ReservationStatus {
+        <<enumeration>>
+        ACTIVE
+        EXPIRED
+        FULFILLED
+        CANCELLED
+    }
+
+    class FineStatus {
+        <<enumeration>>
+        UNPAID
+        PAID
+    }
