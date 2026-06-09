@@ -1,160 +1,79 @@
 classDiagram
     class User {
-        +Long userId
-        +String username
-        +String password
-        +String role
-        +String email
-        +String phone
+        -userId: String
+        -username: String
+        -password: String
+        -email: String
+        -phone: String
+        +register()
         +login()
-        +logout()
-    }
-
-    class Buyer {
-        +String shippingAddress
-        +String paymentInfo
-        +browseProduct()
-        +addToCart()
+        +updateProfile()
         +placeOrder()
-        +payOrder()
-        +confirmReceipt()
-        +applyRefund()
-        +applyReturn()
         +viewOrders()
-    }
-
-    class Seller {
-        +Long storeId
-        +String storeName
-        +viewOrders()
-        +shipOrder()
-        +processRefund()
-        +processReturn()
     }
 
     class Admin {
+        -adminId: String
+        -adminName: String
+        +addProduct()
+        +editProduct()
+        +deleteProduct()
+        +processOrder()
         +viewAllOrders()
-        +arbitrateDispute()
-        +manageRefundRecords()
     }
 
     class Product {
-        +Long productId
-        +String name
-        +String description
-        +BigDecimal price
-        +int stock
-        +String category
-        +getDetails()
-        +updateStock()
-    }
-
-    class ShoppingCart {
-        +Long cartId
-        +Long buyerId
-        +List~CartItem~ items
-        +addItem()
-        +removeItem()
-        +updateQuantity()
-        +clearCart()
-    }
-
-    class CartItem {
-        +Long cartItemId
-        +Long productId
-        +int quantity
-        +BigDecimal subtotal
+        -productId: String
+        -name: String
+        -description: String
+        -price: double
+        -stock: int
+        +updateInfo()
+        +checkStock()
     }
 
     class Order {
-        +Long orderId
-        +Long buyerId
-        +Long sellerId
-        +String orderStatus
-        +BigDecimal totalAmount
-        +Date createTime
-        +Date payTime
-        +Date shipTime
-        +Date confirmTime
-        +String shippingAddress
-        +String logisticsInfo
-        +List~OrderItem~ items
+        -orderId: String
+        -userId: String
+        -orderDate: Date
+        -totalAmount: double
+        -status: OrderStatus
         +calculateTotal()
         +updateStatus()
+        +getOrderDetails()
     }
 
     class OrderItem {
-        +Long orderItemId
-        +Long productId
-        +String productName
-        +int quantity
-        +BigDecimal price
-        +BigDecimal subtotal
+        -orderItemId: String
+        -productId: String
+        -quantity: int
+        -price: double
+        +getSubtotal()
     }
 
-    class Payment {
-        +Long paymentId
-        +Long orderId
-        +BigDecimal amount
-        +String paymentMethod
-        +String paymentStatus
-        +Date paymentTime
-        +processPayment()
-        +refund()
-    }
-
-    class RefundRequest {
-        +Long requestId
-        +Long orderId
-        +Long buyerId
-        +String reason
-        +String status
-        +Date createTime
-        +Date processTime
-        +String type
-        +submit()
-        +approve()
-        +reject()
-    }
-
-    class Dispute {
-        +Long disputeId
-        +Long requestId
-        +Long adminId
-        +String description
-        +String resolution
-        +Date createTime
-        +Date resolveTime
-        +open()
-        +resolve()
+    class OrderStatus {
+        <<enumeration>>
+        PENDING
+        PROCESSING
+        SHIPPED
+        DELIVERED
+        CANCELLED
     }
 
     class OperationLog {
-        +Long logId
-        +Long operatorId
-        +String operatorRole
-        +String action
-        +String targetType
-        +Long targetId
-        +String details
-        +Date timestamp
+        -logId: String
+        -adminId: String
+        -operationType: String
+        -targetId: String
+        -timestamp: Date
+        -details: String
         +record()
     }
 
-    User <|-- Buyer
-    User <|-- Seller
-    User <|-- Admin
-    Buyer "1" --> "1" ShoppingCart : has
-    ShoppingCart "1" --> "*" CartItem : contains
-    CartItem "*" --> "1" Product : references
-    Buyer "1" --> "*" Order : places
-    Seller "1" --> "*" Order : manages
+    User "1" --> "*" Order : places
     Order "1" --> "*" OrderItem : contains
-    OrderItem "*" --> "1" Product : references
-    Order "1" --> "0..1" Payment : has
-    Order "1" --> "0..1" RefundRequest : has
-    RefundRequest "1" --> "0..1" Dispute : leads to
-    Admin "1" --> "*" Dispute : handles
+    OrderItem "1" --> "1" Product : refers to
     Admin "1" --> "*" OperationLog : records
-    Seller "1" --> "*" OperationLog : records
-    Buyer "1" --> "*" OperationLog : records
+    Admin "1" --> "*" Order : processes
+    Admin "1" --> "*" Product : manages
+    Order --> OrderStatus : has

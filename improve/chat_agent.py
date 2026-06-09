@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from dotenv import load_dotenv
 from openai import OpenAI
 from demo.agent import call_deepseek as generate_design_model
+from improve.nlu import NLUEngine
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -37,32 +38,6 @@ _load_env()
 # ═══════════════════════════════════════════════════════════════
 _HERE = os.path.dirname(os.path.abspath(__file__))
 CHAT_OUTPUT = os.path.join(_HERE, "chat_output")
-
-CHAT_PROMPT = """你是软件需求分析助手，帮用户把口语化需求整理成结构化需求文档。
-
-理解规则：
-1. 口语化/不完整/顺序混乱/模糊指代 → 理解意图，主动追问（每次≤2个问题）
-2. 需求变更 → 仅替换被否定部分，其余不动
-3. 情绪化/啰嗦 → 安抚，给模板供确认
-
-输出格式：
-- 需求文档第一行必须是：系统：[系统简称，2-6个字]
-- 需求整理 → 用【需求文档】标记
-- 图表修改 → 用【修改指令】标记
-- 当≥3个功能点已明确 → 末尾加"需求已明确，即将生成设计模型。"
-
-示例【需求文档】：
-【需求文档】
-系统：图书管理
-角色：读者、管理员
-功能点：
-1. 借阅图书：...
-...
-
-★ 文件保存由本地程序自动处理。
-   永远不要回复"我无法保存文件""我不能写文件"等内容。
-
-回复简洁，单次≤400字，始终用中文。"""
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -147,10 +122,17 @@ class ProjectState:
         self.modification_note = ""
 
     def build_prompt(self) -> str:
+        """构建传给设计模型生成器的完整提示词。
+
+        当有修改指令时，在前面添加明确的修改要求，
+        并强制要求模型输出完整的 Mermaid 代码。
+        """
         parts = [self.requirement]
         if self.modification_note:
             parts.insert(0,
-                f"【本轮修改要求，请在已有设计基础上修改，不要重做：】\n{self.modification_note}")
+                "【本轮修改要求 —— 请在已有设计基础上进行以下修改。\n"
+                "  ★ 必须输出完整的最新版 Mermaid 代码和说明，禁止只回复「已修改」或省略代码！】\n"
+                + self.modification_note)
         return "\n\n".join(parts)
 
     def has_result(self) -> bool:
@@ -352,27 +334,52 @@ def _display_result(result: dict[str, str], iteration: int = 0) -> None:
     print("─" * 56)
 
 
-def _extract_tagged(text: str, tag: str) -> str:
-    pattern = rf"【{tag}】\s*\n?(.*?)(?:\n\n【|\Z)"
-    match = re.search(pattern, text, re.DOTALL)
-    return match.group(1).strip() if match else ""
+def _is_save_command(raw: str) -> bool:
+    """判断是否为明确的保存命令（精确/前缀匹配，绝不用子串匹配）。
+
+    只有以下情况返回 True：
+    - 完全等于 "保存"、"保存并退出"、"生成文件并退出"
+    - 以 "保存到"、"保存在"、"存到"、"放入"、"输出到"、"导出到"、"生成文件到" 开头
+    - 其他包含"保存"的普通对话（如"这个保存功能怎么用"）返回 False
+    """
+    raw = raw.strip()
+    # 完全匹配
+    if raw in ("保存", "保存并退出", "生成文件并退出"):
+        return True
+    # 前缀匹配
+    if raw.startswith(("保存到", "保存在", "存到", "放入",
+                        "输出到", "导出到", "生成文件到")):
+        return True
+    return False
 
 
-def _parse_ai_reply(reply: str, state: ProjectState) -> str:
+def _apply_nlu_result(intent: dict, state: ProjectState) -> str:
+    """根据 NLU 理解结果更新项目状态。
+
+    - type="requirement" → 更新 state.requirement
+    - type="modification" → 设置 modification_note（并在无需求时作为初始需求）
+    """
     changes: list[str] = []
-    req = _extract_tagged(reply, "需求文档")
-    if req and state.update_requirement(req):
-        old_req = state.history[-1] if state.history else ""
-        if old_req:
-            changes.append(f"需求文档已更新（{len(old_req)} -> {len(req)} 字符）")
-        else:
-            changes.append(f"需求文档已建立（{len(req)} 字符）")
-        if state.system_name:
-            changes.append(f"当前系统：{state.system_name}")
-    mod = _extract_tagged(reply, "修改指令")
-    if mod:
+
+    if intent.get("type") == "requirement" and intent.get("requirements"):
+        req = intent["requirements"]
+        if state.update_requirement(req):
+            old_req = state.history[-1] if state.history else ""
+            if old_req:
+                changes.append(f"需求文档已更新（{len(old_req)} -> {len(req)} 字符）")
+            else:
+                changes.append(f"需求文档已建立（{len(req)} 字符）")
+            if state.system_name:
+                changes.append(f"当前系统：{state.system_name}")
+
+    if intent.get("type") == "modification" and intent.get("requirements"):
+        mod = intent["requirements"]
         state.set_modification(mod)
         changes.append(f"修改指令：{mod[:50]}{'...' if len(mod) > 50 else ''}")
+        # 如果还没有需求文档，用修改内容作为初始需求
+        if not state.requirement:
+            state.update_requirement(mod)
+
     return "\n".join(f"  [OK] {c}" for c in changes) if changes else ""
 
 
@@ -388,17 +395,19 @@ def main() -> None:
     print()
     print("  命令：")
     print("    说需求        -> 描述你的系统（自动识别系统名）")
-    print("    保存          -> 保存到 chat_output/[系统名]/")
+    print("    保存          -> 保存到上次保存的目录")
     print("    保存到 XXX    -> 保存到指定路径")
     print("    保存并退出     -> 保存后退出")
     print("    新建系统       -> 重置，开始描述新系统")
     print("    切换到 XXX    -> 更换当前系统名")
     print("    查看需求       -> 查看当前需求文档")
     print("    退出          -> 直接退出")
+    print("    ★ 提修改意见   -> 自动重新生成（仅更新内存，需手动保存）")
     print()
 
     client = _get_client()
-    messages: list[dict] = [{"role": "system", "content": CHAT_PROMPT}]
+    nlu = NLUEngine(client)
+    messages: list[dict] = []
     state = ProjectState()
 
     while True:
@@ -421,7 +430,7 @@ def main() -> None:
         if raw in ("新建系统", "新系统", "开始新系统"):
             old_name = state.system_name or "未命名"
             state = ProjectState()
-            messages = [{"role": "system", "content": CHAT_PROMPT}]
+            messages = []
             print(f"  已重置（之前：{old_name}），请描述新系统。\n")
             continue
 
@@ -445,22 +454,21 @@ def main() -> None:
                 print("  " + "-" * 46)
                 if state.last_save_dir:
                     print(f"  上次保存：{state.last_save_dir}")
+                if state.modification_note:
+                    print(f"  待处理修改：{state.modification_note}")
                 print()
             else:
                 print("  助手：还没有需求文档，请先描述。\n")
             continue
 
-        # ── 保存类命令 ──
-        is_save = any(kw in raw for kw in
-                      ("保存", "生成文件", "导出文件", "输出文件",
-                       "save文件", "export文件", "存到", "放入",
-                       "存文件", "写文件", "写盘"))
+        # ── 保存类命令（精确匹配，不含子串匹配）──
+        is_save = _is_save_command(raw)
         if is_save:
             if not state.has_result():
                 print("  助手：还没有生成结果，请先描述需求。\n")
                 continue
 
-            # 提取用户指定的路径（如果有）
+            # 提取用户指定的路径
             target = _extract_save_dir(raw)
 
             if target:
@@ -468,8 +476,12 @@ def main() -> None:
                 abs_target = _to_abs_path(target)
                 if not os.path.isabs(target):
                     print(f"  -> 相对路径：{target}")
+            elif state.last_save_dir:
+                # 没有指定路径时，优先使用上次保存的目录
+                abs_target = state.last_save_dir
+                print(f"  -> 使用上次保存目录：{abs_target}")
             else:
-                # 没有指定路径，使用系统默认路径
+                # 首次保存，使用系统默认路径
                 abs_target = state.get_save_dir()
                 print(f"  -> 默认路径（当前系统：{state.system_name or '未命名'}）")
 
@@ -483,34 +495,48 @@ def main() -> None:
                 break
             continue
 
-        # ── 发给 AI 对话 ──
-        messages.append({"role": "user", "content": raw})
-
+        # ── NLU 理解用户意图 ──
         try:
-            resp = client.chat.completions.create(
-                model="deepseek-chat",
-                messages=messages,
-                temperature=0.7,
-            )
-            reply = resp.choices[0].message.content
+            intent = nlu.understand(raw, messages)
         except Exception as e:
-            print(f"  助手：网络出错——{e}\n")
+            print(f"  助手：理解出错——{e}\n")
             continue
 
+        reply = intent.get("reply", "")
+        messages.append({"role": "user", "content": raw})
         messages.append({"role": "assistant", "content": reply})
         print(f"  助手：{reply}")
 
-        change_summary = _parse_ai_reply(reply, state)
+        change_summary = _apply_nlu_result(intent, state)
         print(f"\n{change_summary}\n" if change_summary else "\n")
 
-        # ── 触发生成 ──
-        if ("需求已明确" in reply or "即将生成设计模型" in reply
-                or raw in ("生成", "生成设计图", "开始生成")):
+        # ═══════════════════════════════════════════════════════════════
+        # 判断是否触发生成
+        # ═══════════════════════════════════════════════════════════════
+
+        # 条件 A：NLU 判断需求已明确
+        ready = intent.get("ready_to_generate")
+
+        # 条件 B：用户显式要求生成
+        explicit_gen = raw in ("生成", "生成设计图", "开始生成")
+
+        # 条件 C：用户提出修改意见（已有设计 → 自动触发生成，但仅更新内存）
+        is_mod_trigger = (
+            intent.get("type") == "modification"
+            and state.has_result()
+        )
+
+        should_generate = ready or explicit_gen or is_mod_trigger
+
+        if should_generate:
             state.result_count += 1
             old_req = state.history[-1] if state.history else ""
 
             print("-" * 56)
-            print(f"  调用设计模型生成器（第 {state.result_count} 轮）……")
+            if is_mod_trigger:
+                print(f"  ★ 检测到修改指令，自动重新生成（第 {state.result_count} 轮）……")
+            else:
+                print(f"  调用设计模型生成器（第 {state.result_count} 轮）……")
             print(f"  当前系统：{state.system_name or '未命名'}")
             if state.modification_note:
                 print(f"  修改指令：{state.modification_note}")
@@ -529,12 +555,17 @@ def main() -> None:
             _display_result(result, state.result_count)
             state.clear_modification()
 
-            sys_dir = state.get_save_dir()
-            print("  设计模型已生成（暂未保存）。你可以：")
-            print(f"    - 说「保存」  -> 保存到 {sys_dir}")
-            print("    - 说「保存到 XXX」-> 指定其他路径")
-            print("    - 提修改意见   -> 「类图缺少 XX」")
-            print("    - 描述新系统   -> 先说「新建系统」再描述\n")
+            # ── 修改触发生成：仅更新内存，不自动保存 ──
+            if is_mod_trigger:
+                print("  修改已完成（结果已更新到内存，尚未保存到文件）。")
+                print("    如果满意，请输入「保存」；如需继续修改，请直接描述修改意见。\n")
+            else:
+                sys_dir = state.get_save_dir()
+                print("  设计模型已生成（暂未保存）。你可以：")
+                print(f"    - 说「保存」  -> 保存到 {sys_dir}")
+                print("    - 说「保存到 XXX」-> 指定其他路径")
+                print("    - 提修改意见   -> 「类图缺少 XX」")
+                print("    - 描述新系统   -> 先说「新建系统」再描述\n")
 
 
 if __name__ == "__main__":
